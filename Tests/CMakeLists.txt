@@ -73,32 +73,32 @@ if(C2S2C_FUZZ)
     set_tests_properties(fuzz_framing PROPERTIES LABELS Fuzz)
 endif()
 
-# Generated/ must match Registry/protocol.toml. Needs Python 3.11+ (tomllib); skipped if absent.
+# The generated files must match Protocol/protocol.toml. Needs Python 3.11+ (tomllib); skipped if absent.
 find_program(C2S2C_PYTHON NAMES python3.14 python3.13 python3.12 python3.11)
 if(C2S2C_PYTHON)
     add_test(NAME registry_up_to_date
              COMMAND ${C2S2C_PYTHON} ${CMAKE_SOURCE_DIR}/Tools/Codegen/gen_registry.py --check)
-    set_tests_properties(registry_up_to_date PROPERTIES LABELS Registry)
+    set_tests_properties(registry_up_to_date PROPERTIES LABELS Codegen)
 else()
     message(WARNING "Python 3.11+ not found: registry_up_to_date test is not registered")
 endif()
 
-# One test per generated language: its tables must equal Generated/registry.txt.
+# One test per generated language: its tables must equal Protocol/registry.txt.
 # C always runs; the others run only if their toolchain is installed.
-set(C2S2C_GOLDEN ${CMAKE_SOURCE_DIR}/Generated/registry.txt)
-set(C2S2C_GEN_TESTS ${CMAKE_SOURCE_DIR}/Tests/Generated)
+set(C2S2C_GOLDEN ${CMAKE_SOURCE_DIR}/Protocol/registry.txt)
+set(C2S2C_GEN_TESTS ${CMAKE_SOURCE_DIR}/Tests/Codegen)
 
-add_executable(test_generated_c Generated/C/test_generated.c)
+add_executable(test_generated_c Codegen/C/test_generated.c)
 target_link_libraries(test_generated_c PRIVATE c2s2c_static)
 c2s2c_enable_warnings(test_generated_c)
 add_test(NAME generated_c COMMAND test_generated_c ${C2S2C_GOLDEN})
 
-set_tests_properties(generated_c PROPERTIES LABELS Generated)
+set_tests_properties(generated_c PROPERTIES LABELS Codegen)
 if(NOT WIN32)
 find_program(C2S2C_CXX NAMES c++ clang++ g++)
 if(C2S2C_CXX)
     add_test(NAME generated_cpp COMMAND sh -c
-        "${C2S2C_CXX} -std=c++23 -Wall -Wextra -Werror -I${CMAKE_SOURCE_DIR}/Generated/Cpp ${C2S2C_GEN_TESTS}/Cpp/test_generated.cpp -o test_generated_cpp && ./test_generated_cpp ${C2S2C_GOLDEN}")
+        "${C2S2C_CXX} -std=c++23 -Wall -Wextra -Werror -I${CMAKE_SOURCE_DIR}/Bindings/Cpp ${C2S2C_GEN_TESTS}/Cpp/test_generated.cpp -o test_generated_cpp && ./test_generated_cpp ${C2S2C_GOLDEN}")
 endif()
 find_program(C2S2C_RUSTC rustc)
 if(C2S2C_RUSTC)
@@ -107,7 +107,7 @@ if(C2S2C_RUSTC)
 endif()
 foreach(lang cpp rust)
     if(TEST generated_${lang})
-        set_tests_properties(generated_${lang} PROPERTIES LABELS Generated)
+        set_tests_properties(generated_${lang} PROPERTIES LABELS Codegen)
     endif()
 endforeach()
 endif()
@@ -147,7 +147,7 @@ set_tests_properties(source_rules PROPERTIES LABELS Memory)
 # C++ binding: its own tests.
 if(CMAKE_CXX_COMPILER)
     add_executable(test_cpp Bindings/Cpp/test_cpp.cpp)
-    target_include_directories(test_cpp PRIVATE ${CMAKE_SOURCE_DIR}/Bindings/Cpp ${CMAKE_SOURCE_DIR}/Generated/Cpp
+    target_include_directories(test_cpp PRIVATE ${CMAKE_SOURCE_DIR}/Bindings/Cpp
                                                 ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(test_cpp PRIVATE c2s2c_static)
     c2s2c_enable_warnings(test_cpp)
@@ -267,7 +267,7 @@ if(C2S2C_WASM_CLANG AND C2S2C_WASM_LD AND TEST test_node)
     add_custom_command(OUTPUT ${C2S2C_WASM_FILE}
         COMMAND ${CMAKE_COMMAND} -E env C2S2C_WASM_CLANG=${C2S2C_WASM_CLANG} C2S2C_WASM_LD=${C2S2C_WASM_LD}
                 sh ${CMAKE_SOURCE_DIR}/Bindings/Wasm/build.sh ${C2S2C_WASM_FILE}
-        DEPENDS ${CMAKE_SOURCE_DIR}/Bindings/Wasm/build.sh ${C2S2C_WASM_SOURCES} ${CMAKE_SOURCE_DIR}/Generated/C/c2s2c_registry.c
+        DEPENDS ${CMAKE_SOURCE_DIR}/Bindings/Wasm/build.sh ${C2S2C_WASM_SOURCES} ${CMAKE_SOURCE_DIR}/Source/Core/packet_table.c
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} COMMENT "Building the WebAssembly codec")
     add_custom_target(wasm ALL DEPENDS ${C2S2C_WASM_FILE})
     set(C2S2C_WASM_ENV C2S2C_WASM=${C2S2C_WASM_FILE})
@@ -320,7 +320,7 @@ endif()
 # report; the C benchmarks above carry the baselines.
 if(CMAKE_CXX_COMPILER)
     add_executable(bench_ffi_cpp ${CMAKE_SOURCE_DIR}/Bench/Ffi/bench_ffi.cpp)
-    target_include_directories(bench_ffi_cpp PRIVATE ${CMAKE_SOURCE_DIR}/Bindings/Cpp ${CMAKE_SOURCE_DIR}/Generated/Cpp)
+    target_include_directories(bench_ffi_cpp PRIVATE ${CMAKE_SOURCE_DIR}/Bindings/Cpp)
     target_link_libraries(bench_ffi_cpp PRIVATE c2s2c)
     add_test(NAME ffi_cpp COMMAND bench_ffi_cpp)
     set_tests_properties(ffi_cpp PROPERTIES LABELS Performance TIMEOUT 60)

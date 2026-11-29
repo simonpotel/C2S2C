@@ -19,9 +19,9 @@ for e in $exports; do export_flags="$export_flags -Wl,--export=$e"; done
 
 # shellcheck disable=SC2086
 "$clang" --target=wasm32 -O2 -std=c11 -Wall -Wextra -Werror -nostdlib -nostdinc -ffreestanding \
-    -isystem "$resource/include" -IBindings/Wasm/Source/Include -IInclude -IGenerated/C -ISource -ISource/Internal \
+    -isystem "$resource/include" -IBindings/Wasm/Source/Include -IInclude -ISource -ISource/Internal \
     -fuse-ld="$ld" -Wl,--no-entry $export_flags -Wl,--initial-memory=2097152 \
     -DC2S2C_BUILDING_SHARED -o "$out" \
     Bindings/Wasm/Source/wasm_glue.c Source/Core/header.c Source/Core/version.c Source/Core/registry.c \
     Source/Codec/encode.c Source/Codec/decode.c Source/Codec/utf8.c Source/Simd/crc32_generic.c \
-    Generated/C/c2s2c_registry.c
+    Source/Core/packet_table.c

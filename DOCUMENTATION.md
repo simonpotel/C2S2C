@@ -36,7 +36,7 @@ Where to go next:
 | I want to… | Read |
 |---|---|
 | know what is on the wire | [The header](#the-header-14-bytes-little-endian), [The payload](#the-payload) |
-| define my own packets | [The packet registry](#the-packet-registry) (`Registry/protocol.toml`) |
+| define my own packets | [The packet registry](#the-packet-registry) (`Protocol/protocol.toml`) |
 | run a server or client in C | [Running a server and a client](#running-a-server-and-a-client) |
 | know what the library does and what the bindings do | [Library or binding?](#library-or-binding) |
 | prove it beats recoding the protocol | [Service benchmark](#service-benchmark) |
@@ -109,15 +109,17 @@ uint16_t n; const char* s = c2s2c_r_string(&r, &n);   /* points into buf, not NU
 
 ## The packet registry
 
-`Registry/protocol.toml` is the **only** place packets are defined (name, id, fields). The script
-`Tools/Codegen/gen_registry.py` (Python 3.11+, no dependency) compiles it into the library
-(`Generated/C`) and generates constants for the compiled languages, which need them at compile
-time (`Generated/Cpp`, `Generated/Rust`), plus the language-neutral listing
-`Generated/registry.txt` (`0x8002 chat_message u32,string,u64`, one packet per line).
+`Protocol/protocol.toml` is the **only** place packets are defined (name, id, fields). The script
+`Tools/Codegen/gen_registry.py` (Python 3.11+, no dependency) turns it into the packet table
+compiled into the library (`Source/Core/packet_table.c`), the constants of the compiled languages,
+which need them at compile time (`Include/c2s2c_packets.h`, `Bindings/Cpp/c2s2c_packets.hpp`,
+`Bindings/Rust/C2S2C/Source/registry.rs`), and the language-neutral listing
+`Protocol/registry.txt` (`0x8002 chat_message u32,string,u64`, one packet per line). Each output
+lives next to the code that uses it; all of them start with a "GENERATED ... DO NOT EDIT" line.
 Python, Node and browsers copy nothing: they read the table from the library when they load it
 (`c2s2c_registry_count`, `c2s2c_registry_get`), so they can never disagree with it. Error
-messages come from the library too (`c2s2c_strerror`). Never edit `Generated/` by hand; edit
-the TOML, then run the script.
+messages come from the library too (`c2s2c_strerror`). Never edit a generated file by
+hand; edit the TOML, then run the script.
 
 ```toml
 [[packet]]
@@ -128,7 +130,7 @@ fields = ["user_id:u32", "text:string", "timestamp:u64"]
 
 Rules, enforced by the generator: ids are unique; bit 15 = 1 means server → client; ids
 `0x7F00-0x7FFF` and `0xFF00-0xFFFF` are reserved for the library; an id is **never reused**
-(`Registry/ids.lock` remembers every id ever used, deleting or renaming one is refused: mark it
+(`Protocol/ids.lock` remembers every id ever used, deleting or renaming one is refused: mark it
 `deprecated = true` instead). In C, `C2S2C_PKT_CHAT_MESSAGE` is the id and
 `c2s2c_payload_validate(id, bytes, len)` checks a payload against its layout.
 
@@ -201,15 +203,15 @@ never calls back into the application.
 
 ## Using it from other languages
 
-All bindings wrap the same C library and share the packet ids from `Generated/<Lang>/`. Each has
+All bindings wrap the same C library and share the packet ids generated from `Protocol/protocol.toml`. Each has
 the same chat example (`Examples/<Lang>/Server|Client`, same command line, same output), and the
 **cross-language** tests run every client against every server (Rust, Python, Node: 3×3).
 In every binding, handlers and hooks run in the language over batched polls (see above).
 
 | Language | Where | How |
 |---|---|---|
-| C | `Include/C2S2C/c2s2c.h` + `Generated/C/c2s2c_packets.h` | link `libc2s2c` |
-| C++17 | `Bindings/Cpp/c2s2c.hpp` (header only) | `c2s2c::Context` owns the engine, `Batch` releases packets when it leaves scope, errors are `c2s2c::Error`, handlers/hooks are lambdas, `flush()`; add `Bindings/Cpp`, `Generated/Cpp` and `Include` to the include path |
+| C | `Include/C2S2C/c2s2c.h` + `Include/c2s2c_packets.h` | link `libc2s2c` |
+| C++17 | `Bindings/Cpp/c2s2c.hpp` (header only) | `c2s2c::Context` owns the engine, `Batch` releases packets when it leaves scope, errors are `c2s2c::Error`, handlers/hooks are lambdas, `flush()`; add `Bindings/Cpp` and `Include` to the include path |
 | Python ≥ 3.9 | `Bindings/Python` (`pip install ./Bindings/Python`) | stdlib only (`ctypes`): `c2s2c.Context`, `with ctx.poll() as batch:` (`p.data` is a zero-copy view that raises after release, `p.payload()` a copy), `ctx.send_many([...])` answers a whole batch in one call (a received packet can be echoed without copying), `c2s2c.encode/decode` from registry layouts; find the library with `C2S2C_LIBRARY=/path/to/libc2s2c.*` |
 | Rust | `Bindings/Rust` (crates `c2s2c-sys` = raw FFI, `c2s2c` = safe) | `Context` frees itself on `Drop`; a `Batch` releases its packets on `Drop` and `Packet<'a>` borrows from it, so the compiler rejects any use after release; errors are `Result<_, c2s2c::Error>`; handlers/hooks are closures; `flush()`. Build with `C2S2C_LIB_DIR=<folder of libc2s2c> cargo build` from `Bindings/Rust` |
 | Node ≥ 22.6 / TypeScript | `Bindings/Node` (N-API addon `Source/binding.c`, API in `Source/index.ts`, types in `index.d.ts`) | `Context`; `poll()` returns a `Batch` (one native call per batch: packet table + one payload buffer) whose packets throw after `batch.release()`; `sendMany([...])` answers a batch in one call; `dispatch()` runs handlers/hooks and releases for you; errors are `C2S2CError`; `encode/decode` follow the registry (u64 as `bigint`). Node runs the `.ts` files directly (type stripping). `c2s2c_tunnel` is C-only |
@@ -354,16 +356,16 @@ io_uring and poll backends), `Tools/Scripts/coverage.sh` measures coverage (see 
 
 | Folder | What is in it |
 |---|---|
-| `Include/C2S2C/` | the public headers (the contract) |
-| `Source/Core/` | header logic, registry lookup; `Ctx/` context, event loop, delivery queue, listener, relay; `Conn/` one connection (lifecycle, sending, receiving, events, maintenance) |
+| `Include/` | the public headers (the contract) and the generated packet ids (`c2s2c_packets.h`) |
+| `Source/Core/` | header logic, registry lookup and the generated packet table; `Ctx/` context, event loop, delivery queue, listener, relay; `Conn/` one connection (lifecycle, sending, receiving, events, maintenance) |
 | `Source/Codec/` | byte order, payload writer/reader, UTF-8 |
 | `Source/Memory/` | ring buffer and slot pool (no allocation: the caller gives the memory) |
 | `Source/IO/` | I/O backends (poll, epoll, kqueue, io_uring) and the socket layer (BSD sockets, Winsock) |
 | `Source/Simd/` | CRC-32C: CPU detection, hardware and portable versions |
-| `Registry/`, `Generated/<Lang>/`, `Tools/Codegen/` | packet definitions, generated tables per language, the generator |
+| `Protocol/`, `Tools/Codegen/` | the packet definitions, the id lock and the neutral listing; the generator |
 | `Bindings/<Lang>/` | Cpp, Python, Rust, Node, Wasm |
 | `Examples/<Lang>/Server`, `Client`; `Examples/Web/` | the chat in every language; the web chat and its gateway |
-| `Tests/`, `Bench/` | all tests (`Unit`, `Property`, `Vectors`, `Integration`, `Faults`, `Fuzz`, `Memory`, `Concurrency`, `Stress`, `Generated`, `Bindings`, `Wasm`, `Examples`); benchmarks and baselines |
+| `Tests/`, `Bench/` | all tests (`Unit`, `Property`, `Vectors`, `Integration`, `Faults`, `Fuzz`, `Memory`, `Concurrency`, `Stress`, `Codegen`, `Bindings`, `Wasm`, `Examples`); benchmarks and baselines |
 | `Tools/Scripts/` | shell checks (naming, ABI, source rules, benchmark comparison, Linux/Docker run, coverage) |
 | `CMake/` | build modules (warnings, sanitizers, coverage) |
 
@@ -378,8 +380,7 @@ are short shell scripts.
 | Unit | exact bytes, round trips, limits (0/max/max+1), every error, NULL args, struct layout, UTF-8 edge cases |
 | Property | 100 000 random round trips per type (write, validate, read back); garbage never crashes. Seed is printed; replay with `C2S2C_SEED=<n>` |
 | Vectors | reference `.bin`/`.json` pairs (headers and payloads) give the expected result (`Tests/Vectors/test_vectors.c`); reusable by every future binding |
-| Generated | one test per language (`Tests/Generated/<Lang>/`) checks that its generated code lists the same packets, names and layouts as `Generated/registry.txt`; C always runs, C++/Python/Rust/TypeScript run if `c++`, Python 3.11+, `rustc`, `node` (22.6+) are installed |
-| Registry | `Generated/` is up to date with `protocol.toml` (needs Python 3.11+, else not registered) |
+| Codegen | the generated files are up to date with `protocol.toml` (needs Python 3.11+, else not registered); one test per language (`Tests/Codegen/<Lang>/`) checks that its generated code lists the same packets, names and layouts as `Protocol/registry.txt`; C always runs, C++/Python/Rust/TypeScript run if `c++`, Python 3.11+, `rustc`, `node` (22.6+) are installed |
 | Integration | real server and client over loopback on every backend: handshake, ping/pong, 1 MiB both ways, 10 000 ordered packets, clean close from either side; the native relay (a filtering proxy, back-pressure through it, teardown); every misuse of the API and every allocation failure |
 | Faults | a raw socket sends hostile traffic: 1 byte at a time, bad magic/version/flags/direction/sequence/id, huge lengths, bad UTF-8, hang-up mid-packet, slowloris, flood with back-pressure |
 | Memory | after warm-up the allocator hook counts **zero** calls during traffic and connection churn, and nothing leaks; `check_source_rules.sh` forbids allocation and printing outside `context.c` |

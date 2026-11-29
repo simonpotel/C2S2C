@@ -5,7 +5,7 @@
 
 /*
  * The table of known packets (c2s2c_registry) is generated from
- * Registry/protocol.toml, so C, C++, Python, Rust and TypeScript all agree on ids and layouts.
+ * Protocol/protocol.toml, so C, C++, Python, Rust and TypeScript all agree on ids and layouts.
  * This file only searches that table. It is sorted by id, so a binary search is enough.
  */
 static int find_index(uint16_t id)

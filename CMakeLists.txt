@@ -45,7 +45,7 @@ set(C2S2C_SOURCES Source/Core/version.c Source/Core/header.c Source/Codec/encode
     Source/Simd/cpu_detect.c Source/Simd/crc32_generic.c Source/Simd/crc32_sse42.c
     Source/Simd/crc32_armv8.c Source/Simd/crc32_none.c
     Source/Core/Ctx/tunnel.c
-    Generated/C/c2s2c_registry.c)
+    Source/Core/packet_table.c)
 
 # Socket layer: Winsock on Windows, BSD sockets elsewhere.
 if(WIN32)
@@ -69,8 +69,7 @@ add_library(c2s2c_static STATIC ${C2S2C_SOURCES})
 set_target_properties(c2s2c_static PROPERTIES OUTPUT_NAME c2s2c_static)
 # Same strict warnings (-Werror) on both so a warning cannot hide in one variant.
 foreach(t c2s2c c2s2c_static)
-    # Generated/C holds c2s2c_packets.h (packet ids), which users include too.
-    target_include_directories(${t} PUBLIC Include Generated/C)
+    target_include_directories(${t} PUBLIC Include)
     # Private sources and internal headers (Source/Internal) are not visible to users.
     target_include_directories(${t} PRIVATE Source Source/Internal)
     c2s2c_enable_warnings(${t})
@@ -94,8 +93,8 @@ install(TARGETS c2s2c c2s2c_static
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY Include/C2S2C DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(FILES Generated/C/c2s2c_packets.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(FILES Registry/protocol.toml Generated/registry.txt LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/c2s2c)
+install(FILES Include/c2s2c_packets.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES Protocol/protocol.toml Protocol/registry.txt LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/c2s2c)
 install(FILES Tools/Release/package_readme.md DESTINATION ${CMAKE_INSTALL_DATADIR}/c2s2c RENAME README.md)
 configure_file(CMake/c2s2c.pc.in ${CMAKE_BINARY_DIR}/c2s2c.pc @ONLY)
 install(FILES ${CMAKE_BINARY_DIR}/c2s2c.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

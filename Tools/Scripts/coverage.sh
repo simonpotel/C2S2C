@@ -25,4 +25,4 @@ for exe in "$build"/Tests/test_*; do [ -x "$exe" ] && [ -f "$exe" ] && objects="
 first=$(echo "$objects" | awk '{print $2}')
 # shellcheck disable=SC2086
 "$llvm/llvm-cov" report "$first" $(echo "$objects" | cut -d' ' -f4-) -instr-profile="$build/all.profdata" \
-    -ignore-filename-regex='Tests/|Generated/|Bindings/|Examples/|Bench/' "$@"
+    -ignore-filename-regex='Tests/|packet_table\.c|Bindings/|Examples/|Bench/' "$@"

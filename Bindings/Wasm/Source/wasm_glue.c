@@ -60,7 +60,7 @@ uint32_t c2s2c_wasm_scratch_size(void)
     return SCRATCH_SIZE;
 }
 
-/* Parses "u8,string,array<u16>" (the notation of Generated/registry.txt) into fields. */
+/* Parses "u8,string,array<u16>" (the notation of Protocol/registry.txt) into fields. */
 static const struct {
     const char* name;
     uint8_t type;

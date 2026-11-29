@@ -21,8 +21,7 @@ use std::fmt;
 use std::marker::PhantomData;
 use std::os::raw::c_int;
 
-/// Packet ids generated from `Registry/protocol.toml`.
-#[path = "../../../../Generated/Rust/registry.rs"]
+/// Packet ids generated from `Protocol/protocol.toml`.
 pub mod registry;
 
 /// Error code of a library that does not match this binding's interface version.

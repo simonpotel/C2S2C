@@ -25,7 +25,7 @@ header checks or a socket loop in the project: call C2S2C.
 
 ## 2. Define the packets
 
-Edit `Registry/protocol.toml` (one `[[packet]]` per message: `name`, `id`, `fields`), then run
+Edit `Protocol/protocol.toml` (one `[[packet]]` per message: `name`, `id`, `fields`), then run
 `python3.11+ Tools/Codegen/gen_registry.py` and rebuild. Rules: bit 15 of the id set = server to
 client; ids are never reused (mark `deprecated = true`). The library carries the table:
 Python, Node and browsers read it at run time; C, C++ and Rust get generated constants.

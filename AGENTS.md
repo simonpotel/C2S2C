@@ -38,8 +38,9 @@
 - Every read MUST be bounds-checked; network data is never trusted; invalid input gets a precise error.
 - A format change MUST update DOCUMENTATION.md and `Tests/Vectors/`.
 
-## Registry
-- `Registry/protocol.toml` is the ONLY source of packet IDs. `Generated/` MUST NEVER be hand-edited.
+## Protocol
+- `Protocol/protocol.toml` is the ONLY source of packet IDs. Files marked GENERATED MUST NEVER be
+  hand-edited.
   A removed ID is marked `deprecated = true`, never reused.
 
 ## Performance

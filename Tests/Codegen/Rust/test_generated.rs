@@ -1,8 +1,8 @@
-// test_generated.rs - the generated Rust registry must match Generated/registry.txt.
+// test_generated.rs - the generated Rust registry must match Protocol/registry.txt.
 // SPDX-License-Identifier: MIT
 //
-// Why: see Tests/Generated/C/test_generated.c. Usage: test_generated <path to registry.txt>
-#[path = "../../../Generated/Rust/registry.rs"]
+// Why: see Tests/Codegen/C/test_generated.c. Usage: test_generated <path to registry.txt>
+#[path = "../../../Bindings/Rust/C2S2C/Source/registry.rs"]
 mod registry;
 
 fn main() {

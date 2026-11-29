@@ -1,4 +1,4 @@
-/* test_generated.c - the generated C registry must match Generated/registry.txt.
+/* test_generated.c - the generated C registry must match Protocol/registry.txt.
  * SPDX-License-Identifier: MIT */
 #include <stdlib.h>
 #include <string.h>
@@ -7,7 +7,7 @@
 #include "c2s2c_packets.h"
 
 /*
- * Why: Generated/registry.txt is the language-neutral listing ("0x8002 chat_message
+ * Why: Protocol/registry.txt is the language-neutral listing ("0x8002 chat_message
  * u32,string,u64", one packet per line). Every language has a test that reads the same file and
  * compares it with its own generated code, so a broken generator output shows up per language.
  * Usage: test_generated <path to registry.txt>

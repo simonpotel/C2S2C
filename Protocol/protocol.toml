@@ -1,11 +1,12 @@
-# The only place where packets are defined. Everything in Generated/ is produced from this file
+# The only place where packets are defined. The files marked GENERATED (Include/c2s2c_packets.h,
+# Source/Core/packet_table.c, the C++/Rust constants, registry.txt) are produced from it
 # by Tools/Codegen/gen_registry.py (run it after every edit).
 #
 # Rules:
 #  - id: 16 bits. Bit 15 = 1 means server -> client (STOC), 0 means client -> server (CTOS).
 #    Ids 0x7F00-0x7FFF and 0xFF00-0xFFFF are reserved for the library itself.
 #  - An id is never reused. To retire a packet set `deprecated = true`, never delete it
-#    (Registry/ids.lock remembers every id ever used and the generator refuses deletions).
+#    (Protocol/ids.lock remembers every id ever used and the generator refuses deletions).
 #  - fields: ordered "name:type". Types: u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 bool string bytes,
 #    or array<T> where T is any of those.
 #

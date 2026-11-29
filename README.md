@@ -34,7 +34,7 @@ packets, buffering, an event loop. It is tedious and slow to write, easy to get 
 it is written again for each language of the stack.
 
 C2S2C writes it **once**, in C23, and every language uses the same compiled library
-(`libc2s2c`) through a thin binding. Packets are defined once in `Registry/protocol.toml`.
+(`libc2s2c`) through a thin binding. Packets are defined once in `Protocol/protocol.toml`.
 
 ## The problem, as people meet it
 
@@ -86,7 +86,7 @@ other's bytes:
 | Folder | Content |
 |---|---|
 | `Include/`, `Source/` | the C library: framing, validation, batched `c2s2c_poll`, sockets (epoll, kqueue, io_uring, poll/WSAPoll), a native relay |
-| `Registry/`, `Generated/` | the packet definitions; constants generated for C, C++ and Rust (Python, Node and browsers read the table from the library) |
+| `Protocol/` | the packet definitions, compiled into the library; C, C++ and Rust get generated constants (Python, Node and browsers read the table from the library) |
 | `Bindings/` | Rust, Python, Node/TypeScript, C++, and a 6 KB WebAssembly build for browsers |
 | `Examples/` | the same chat server and client in Rust, Python and Node, and a web chat |
 | `Tests/`, `Bench/` | C tests, fuzzing, faults, stress, cross-language tests, benchmarks |

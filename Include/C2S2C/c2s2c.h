@@ -101,7 +101,7 @@ C2S2C_API int c2s2c_payload_validate_schema(const c2s2c_schema* schema, const ui
 
 /**
  * Validates @p in as the payload of packet @p packet_id, using the layout generated from
- * Registry/protocol.toml (see c2s2c_payload_validate_schema for what "valid" means).
+ * Protocol/protocol.toml (see c2s2c_payload_validate_schema for what "valid" means).
  * @return C2S2C_OK, C2S2C_ERR_UNKNOWN_ID if the id is not in the registry, or any error of
  * c2s2c_payload_validate_schema. Thread-safe, no allocation.
  */

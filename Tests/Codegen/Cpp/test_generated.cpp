@@ -1,7 +1,7 @@
-// test_generated.cpp - the generated C++ registry must match Generated/registry.txt.
+// test_generated.cpp - the generated C++ registry must match Protocol/registry.txt.
 // SPDX-License-Identifier: MIT
 //
-// Why: see Tests/Generated/C/test_generated.c. Usage: test_generated <path to registry.txt>
+// Why: see Tests/Codegen/C/test_generated.c. Usage: test_generated <path to registry.txt>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
